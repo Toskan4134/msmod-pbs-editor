@@ -1,5 +1,13 @@
 # Changelog
 
+## [1.6.2] - 2026-12-18
+
+### Fixed
+
+- New v21 trainers keep their name after saving instead of turning it into the trainer type.
+- Editing a trainer's type, name, or version is now saved, including on duplicated trainers.
+- Trainer and trainer type sprites update as soon as the trainer type or internal name changes.
+
 ## [1.6.1] - 2026-11-21
 
 ### Added
