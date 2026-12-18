@@ -47,6 +47,13 @@ const NO_GRAPHIC_TYPES = new Set(['moves', 'abilities', 'encounters', 'tm']);
 // they must never take part in merge provenance or be written to JSON.
 const HEADER_DERIVED = new Set(['InternalName', 'FormIndex']);
 
+// v21 trainers are written from `_header`, so it must follow these fields.
+const TRAINER_HEADER_FIELDS = new Set(['TrainerType', 'Name', 'Version']);
+const trainerHeader = e => [e.TrainerType, e.Name, e.Version].filter((v, i) => i < 2 || v).join(',');
+
+// The field a trainer graphic is looked up by, so editing it refreshes the preview.
+const TRAINER_GRAPHIC_FIELD = { trainers: 'TrainerType', trainer_types: 'InternalName' };
+
 // Records which file each field of an entry came from (`_fieldFiles`), so a
 // section merged from several files saves each field back to its own file.
 function stampFieldFiles(entry, fname) {
@@ -1300,10 +1307,14 @@ export class PbsEditor {
         const separator = this.version >= 21 ? ',' : '-';
         entry._header = `${entry.InternalName}${separator}${entry.FormIndex}`;
       }
+      if (this.currentFileType === 'trainers' && TRAINER_HEADER_FIELDS.has(fieldDef.key)) {
+        entry._header = trainerHeader(entry);
+      }
       this.markDirty();
       if (config.columns.some(c => c.key === fieldDef.key)) {
         this.renderTable();
       }
+      if (TRAINER_GRAPHIC_FIELD[this.currentFileType] === fieldDef.key) this.updatePreview();
     }, this.entries, this.ctx, onNavigate, ownership);
   }
 
@@ -1655,7 +1666,10 @@ export class PbsEditor {
       if (!newEntry[f.key]) newEntry[f.key] = '';
     }
     if (ft === 'encounters') newEntry._encounters = [];
-    if (ft === 'trainers') newEntry._pokemon = [];
+    if (ft === 'trainers') {
+      newEntry._pokemon = [];
+      newEntry._header = trainerHeader(newEntry);
+    }
 
     entries.push(newEntry);
     this.selectRows(newEntry, false, false);
@@ -1728,6 +1742,7 @@ export class PbsEditor {
       headers.add(copy._header);
       if (copy.Name) copy.Name += suffix.replace('_COPY', ' Copy');
       if (copy.InternalName) copy.InternalName += suffix;
+      if (ft === 'trainers') copy._header = trainerHeader(copy);
       return copy;
     });
     entries.push(...copies);
